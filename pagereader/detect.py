@@ -1,0 +1,57 @@
+"""Layout region detection for page images.
+
+Acts as an abstraction layer over the underlying detection model so the
+backend can be swapped without changes to any code built on top of it.
+
+Current backend: DocLayout-YOLO (DocStructBench weights).
+"""
+
+# The basic imports
+from huggingface_hub import hf_hub_download
+from doclayout_yolo import YOLOv10
+
+
+class LayoutDetector:
+    def __init__(self, device: str = "cpu", confidence_threshold: float = 0.2, img_size: int = 1024):
+        """Initialize the layout detector with the desired specifications so it's not called repeatedly in the detect method.
+
+        Args:
+            device (str): The device to run the model on (e.g., "cpu", "gpu", "", "cuda").
+            confidence_threshold (float): The minimum confidence for a detection to be considered valid.
+            img_size (int): The size of the input image in pixels.
+        """
+        self.device = device
+        self.confidence_threshold = confidence_threshold
+        self.img_size = img_size
+
+        weights_path = hf_hub_download(
+            repo_id="juliozhao/DocLayout-YOLO-DocStructBench",
+            filename="doclayout_yolo_docstructbench_imgsz1024.pt",
+        )
+        self.model = YOLOv10(weights_path)
+
+
+
+    def detect(self, image_path):
+        """Detect layout regions (text, titles, figures, tables, etc.) in an image.
+
+        Args:
+            image_path (str): The path to the image file.
+
+        Returns:
+            dict: A dictionary describing the detection result, with keys:
+                - image_path (str): The path to the image file.
+                - image_width (int): The width of the image in pixels.
+                - image_height (int): The height of the image in pixels.
+                - regions (list): A list of dictionaries, each containing:
+                    - id (int): Sequential identifier starting at 0, in the order
+                    - label (str): The region label (e.g. "text", "title", "list").
+                    - confidence (float): Detection confidence between 0 and 1.
+                    - bbox (list): Bounding box [x_min, y_min, x_max, y_max] in pixels
+        """
+        
+        # Run the model on the input image and get the raw detection results
+        result = self.model.predict(image_path, imgsz=1024, conf=0.2, device="cpu")[0]
+
+        # Extracting the relevant information from the raw detection results and formatting it into the output
+        
