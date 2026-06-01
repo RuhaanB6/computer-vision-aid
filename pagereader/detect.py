@@ -11,6 +11,7 @@ References: https://github.com/opendatalab/DocLayout-YOLO
 from huggingface_hub import hf_hub_download
 from doclayout_yolo import YOLOv10
 from pathlib import Path
+from PIL import Image
 
 
 
@@ -80,25 +81,27 @@ class LayoutDetector:
         # Returning the formatted detection results
         return result_dict
     
-    def visualize(self, image_path: str, output_path: str = None) -> None:
+    def visualize(self, image_path: str, output_path: str | None = None) -> None:
         """Visualize the detected layout regions on the input image and save the visualization.
 
         Args:
             image_path (str): The path to the input image file.
-            output_path (str): The path to save the visualized image file.
+            output_path (str | None): Where to save the annotated image. If None,
+                defaults to <project_root>/outputs/<stem>_annotated.png.
         """
-
-        # Checking if output path is provided, if not, create a default one by appending "_visualized" to the input image filename
         if output_path is None:
             input_path = Path(image_path)
-            PROJECT_ROOT = Path(__file__).resolve().parent.parent
-            output_path = PROJECT_ROOT / "outputs" / f"{input_path.stem}_annotated.png"
+            project_root = Path(__file__).resolve().parent.parent
+            output_path = project_root / "outputs" / f"{input_path.stem}_annotated.png"
             output_path.parent.mkdir(parents=True, exist_ok=True)
-        
-        result = self.model.predict(image_path, 
-                                    imgsz=self.imgsz, 
-                                    conf=self.conf, 
-                                    device=self.device)[0]
-        
-        result.plot(pil=True, line_width=3, font_size=18).save(output_path)
+
+        result = self.model.predict(
+            image_path,
+            imgsz=self.imgsz,
+            conf=self.conf,
+            device=self.device,
+        )[0]
+
+        annotated = result.plot(pil=True, line_width=3, font_size=24)
+        Image.fromarray(annotated).save(output_path)
         return
