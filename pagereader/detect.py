@@ -4,6 +4,7 @@ Acts as an abstraction layer over the underlying detection model so the
 backend can be swapped without changes to any code built on top of it.
 
 Current backend: DocLayout-YOLO (DocStructBench weights).
+References: https://github.com/opendatalab/DocLayout-YOLO
 """
 
 # The basic imports
@@ -12,17 +13,18 @@ from doclayout_yolo import YOLOv10
 
 
 class LayoutDetector:
-    def __init__(self, device: str = "cpu", confidence_threshold: float = 0.2, img_size: int = 1024):
+
+    def __init__(self, device: str = "cpu", conf: float = 0.2, imgsz: int = 1024):
         """Initialize the layout detector with the desired specifications so it's not called repeatedly in the detect method.
 
         Args:
             device (str): The device to run the model on (e.g., "cpu", "gpu", "", "cuda").
-            confidence_threshold (float): The minimum confidence for a detection to be considered valid.
-            img_size (int): The size of the input image in pixels.
+            conf (float): The minimum confidence for a detection to be considered valid.
+            imgsz (int): The size of the input image in pixels.
         """
         self.device = device
-        self.confidence_threshold = confidence_threshold
-        self.img_size = img_size
+        self.conf = conf
+        self.imgsz = imgsz
 
         weights_path = hf_hub_download(
             repo_id="juliozhao/DocLayout-YOLO-DocStructBench",
@@ -32,7 +34,7 @@ class LayoutDetector:
 
 
 
-    def detect(self, image_path):
+    def detect(self, image_path: str) -> dict:
         """Detect layout regions (text, titles, figures, tables, etc.) in an image.
 
         Args:
@@ -51,7 +53,27 @@ class LayoutDetector:
         """
         
         # Run the model on the input image and get the raw detection results
-        result = self.model.predict(image_path, imgsz=1024, conf=0.2, device="cpu")[0]
+        result = self.model.predict(image_path, 
+                                    imgsz=self.imgsz, 
+                                    conf=self.conf, 
+                                    device=self.device)[0]
 
         # Extracting the relevant information from the raw detection results and formatting it into the output
-        
+        regions = []
+        for index, box in enumerate(result.boxes):
+            regions.append({
+                "id": index,
+                "label": result.names[int(box.cls)],
+                "confidence": float(box.conf),
+                "bbox": [int(pixel_coord) for pixel_coord in box.xyxy[0].tolist()]
+            })
+
+        result_dict = {
+            "image_path": str(image_path),
+            "image_width": result.orig_shape[1],
+            "image_height": result.orig_shape[0],
+            "regions": regions
+        }
+
+        # Returning the formatted detection results
+        return result_dict
