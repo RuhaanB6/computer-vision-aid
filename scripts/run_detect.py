@@ -18,12 +18,14 @@ def main():
     except Exception as e:
         print(f"Error during detection: {e}")
         print("Setting up LayoutDetector failed.")
+        sys.exit(1)
     
     try:
         result = detector.detect(image_path)
     except Exception as e:
         print(f"Error during detection: {e}")
         print("Detection failed.")
+        sys.exit(1)
 
     print(json.dumps(result, indent=2))
 
