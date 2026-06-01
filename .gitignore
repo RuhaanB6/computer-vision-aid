@@ -21,6 +21,6 @@ condaenv.*
 # Generated outputs
 outputs/
 
-# Data samples (keep README, ignore everything else)
-data/samples/*
-!data/samples/README.md
+# Data samples (keep README, ignore everything else) - Not ignored yet for convenience
+#data/samples/*
+#!data/samples/README.md
