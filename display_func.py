@@ -10,44 +10,89 @@ from pagereader.detect import LayoutDetector
 from pagereader.ocr import RegionOCR
 
 
+class PageInspector:
+    def __init__(self, image_path, detection):
+        self.detection = detection
+        self.current_speech = None
+
+        # Load and scale image
+        image = Image.open(image_path)
+        w, h = image.size
+        self.scale = min(1200 / w, 900 / h, 1.0)
+        new_w, new_h = int(w * self.scale), int(h * self.scale)
+        image = image.resize((new_w, new_h))
+
+        # Window
+        self.root = tk.Tk()
+        self.root.title("Page Inspector")
+        self.photo = ImageTk.PhotoImage(image)
+        self.canvas = tk.Canvas(self.root, width=new_w, height=new_h)
+        self.canvas.pack()
+        self.canvas.create_image(0, 0, anchor="nw", image=self.photo)
+
+        # Escape stops speech
+        self.root.bind("<Escape>", lambda e: self.stop_speech())
+
+        # Build a list of clickable regions: (scaled_bbox, region)
+        self.regions_with_boxes = []
+        for region in detection["regions"]:
+            if not region.get("text"):
+                continue
+            x1, y1, x2, y2 = region["bbox"]
+            x1 = int(x1 * self.scale)
+            y1 = int(y1 * self.scale)
+            x2 = int(x2 * self.scale)
+            y2 = int(y2 * self.scale)
+            # Outline only — no fill, no stipple
+            self.canvas.create_rectangle(x1, y1, x2, y2, outline="red", width=2)
+            self.regions_with_boxes.append(((x1, y1, x2, y2), region))
+
+        # Single canvas-level click handler does the hit-testing
+        self.canvas.bind("<Button-1>", self.on_canvas_click)
+
+        # Clean up on close to stop any in-progress speech
+        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
+
+    def stop_speech(self):
+        """Kill any in-progress speech."""
+        if self.current_speech and self.current_speech.poll() is None:
+            self.current_speech.terminate()
+            self.current_speech = None
+
+    def speak(self, text):
+        """Stop any current speech, then start new speech (non-blocking)."""
+        if not text:
+            return
+        self.stop_speech()
+        self.current_speech = subprocess.Popen(["say", text])
+        print(f"Speaking: {text}")
+
+    def run(self):
+        self.root.mainloop()
+    
+    def on_canvas_click(self, event):
+        """Find which region (if any) contains the click and speak it."""
+        x, y = event.x, event.y
+        for (x1, y1, x2, y2), region in self.regions_with_boxes:
+            if x1 <= x <= x2 and y1 <= y <= y2:
+                self.speak(region["text"])
+                return
+    
+    def on_close(self):
+        """Stop any speech and close the window."""
+        self.stop_speech()
+        self.root.destroy()
+
+
 def main():
     image_path = sys.argv[1]
-
-    # Run the pipeline
     detector = LayoutDetector()
     ocr = RegionOCR(languages=("en",))
     detection = detector.detect(image_path)
     ocr.add_text(detection, image_path)
 
-    # Load image and scale to fit
-    image = Image.open(image_path)
-    w, h = image.size
-    scale = min(1200 / w, 900 / h, 1.0)
-    new_w, new_h = int(w * scale), int(h * scale)
-    image = image.resize((new_w, new_h))
-
-    # Build window
-    root = tk.Tk()
-    root.title("Page Inspector")
-    photo = ImageTk.PhotoImage(image)
-    canvas = tk.Canvas(root, width=new_w, height=new_h)
-    canvas.pack()
-    canvas.create_image(0, 0, anchor="nw", image=photo)
-
-    def speak(text):
-        if text:
-            subprocess.run(["say", text])
-
-    # Draw clickable box around each region with text
-    for region in detection["regions"]:
-        if not region.get("text"):
-            continue
-        x1, y1, x2, y2 = region["bbox"]
-        x1, y1, x2, y2 = int(x1 * scale), int(y1 * scale), int(x2 * scale), int(y2 * scale)
-        rect = canvas.create_rectangle(x1, y1, x2, y2, outline="red", width=2, fill="")
-        canvas.tag_bind(rect, "<Button-1>", lambda e, r=region: speak(r["text"]))
-
-    root.mainloop()
+    inspector = PageInspector(image_path, detection)
+    inspector.run()
 
 
 if __name__ == "__main__":
