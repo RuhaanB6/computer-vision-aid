@@ -15,8 +15,8 @@ import numpy as np
 
 class RegionOCR:
     def __init__(
-        self,
-        languages: tuple[str, ...] = ("hi", "en"),
+        self, 
+        languages: tuple[str, ...] = ("en",),
         text_labels: tuple[str, ...] = ("title", "plain text", "figure_caption"),
     ):
         """Initialize the OCR model with the desired specifications so it's not called repeatedly in the add_text method.
