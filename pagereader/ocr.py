@@ -4,11 +4,13 @@ Acts as an abstraction layer over the underlying OCR model so the
 backend can be swapped without changes to any code built on top of it.
 
 Current backend: EasyOCR
+Reference: https://github.com/JaidedAI/EasyOCR
 """
 
 # The basic imports
 from PIL import Image
 import easyocr
+import numpy as np
 
 
 class RegionOCR:
@@ -25,10 +27,10 @@ class RegionOCR:
         """
         self.languages = languages
         self.text_labels = set(text_labels)
-        self.reader = easyocr.Reader(languages)
+        self.reader = easyocr.Reader(list(languages))
         return
 
-    def add_text(self, detection_result: dict, image_path: str, padding: int = 5) -> dict:
+    def add_text(self, detection_result: dict, image_path: str, padding: int = 5) -> None:
         image = Image.open(image_path)
         image_width = detection_result["image_width"]
         image_height = detection_result["image_height"]
@@ -45,4 +47,21 @@ class RegionOCR:
             else:
                 region["text"] = None
 
-        return detection_result
+        # Makes changes to the dictionary in place, so no return value is needed
+        return
+
+    def _ocr_crop(self, pil_crop):
+        """Run OCR on the cropped image region and return the extracted text.
+            Helper function for add_text to keep it clean and modular.
+        """
+        crop_array = np.array(pil_crop)
+        results = self.reader.readtext(crop_array)
+        lines = []
+        for tuple_from_results in results:
+            bbox = tuple_from_results[0]
+            text = tuple_from_results[1]
+            conf = tuple_from_results[2]
+            lines.append(text)
+
+        return " ".join(lines)
+    
