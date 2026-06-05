@@ -7,3 +7,4 @@ dependencies:
   - pip:
       - doclayout-yolo
       - huggingface_hub
+      - easyocr
