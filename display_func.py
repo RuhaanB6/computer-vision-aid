@@ -84,7 +84,7 @@ class PageInspector:
         self.stop_speech()
         self.root.destroy()
 
-    def _tts_command(text):
+    def _tts_command(self, text):
         """Return the OS-appropriate command to speak `text` aloud."""
         system = platform.system()
         if system == "Darwin":  # macOS
@@ -92,7 +92,6 @@ class PageInspector:
         elif system == "Linux":
             return ["espeak", text]
         elif system == "Windows":
-            # PowerShell's Speech.Synthesis namespace; no extra install needed
             return [
                 "powershell", "-Command",
                 f"Add-Type -AssemblyName System.Speech; "
