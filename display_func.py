@@ -3,6 +3,7 @@
 import subprocess
 import sys
 import tkinter as tk
+import platform
 
 from PIL import Image, ImageTk
 
@@ -64,7 +65,7 @@ class PageInspector:
         if not text:
             return
         self.stop_speech()
-        self.current_speech = subprocess.Popen(["say", text])
+        self.current_speech = subprocess.Popen(self._tts_command(text))
         print(f"Speaking: {text}")
 
     def run(self):
@@ -82,6 +83,23 @@ class PageInspector:
         """Stop any speech and close the window."""
         self.stop_speech()
         self.root.destroy()
+
+    def _tts_command(text):
+        """Return the OS-appropriate command to speak `text` aloud."""
+        system = platform.system()
+        if system == "Darwin":  # macOS
+            return ["say", text]
+        elif system == "Linux":
+            return ["espeak", text]
+        elif system == "Windows":
+            # PowerShell's Speech.Synthesis namespace; no extra install needed
+            return [
+                "powershell", "-Command",
+                f"Add-Type -AssemblyName System.Speech; "
+                f"(New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('{text}')",
+            ]
+        else:
+            raise RuntimeError(f"No TTS configured for platform: {system}")
 
 
 def main():
