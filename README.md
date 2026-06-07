@@ -11,11 +11,19 @@ conda activate layout
 
 First run downloads model weights (DocLayout-YOLO from HuggingFace, EasyOCR recognition models). Expect a few minutes on the first invocation; subsequent runs use the cache.
 
+### Text-to-speech requirements
+
+The interactive inspector uses platform-native TTS:
+
+- **macOS** — Uses the built-in `say` command. No setup needed. *(Tested.)*
+- **Linux** — Requires `espeak`. Install with `sudo apt install espeak` (Debian/Ubuntu) or your distro's equivalent. *(Untested.)*
+- **Windows** — Uses PowerShell's built-in `System.Speech` (ships with Windows 10+). No setup needed. Text containing apostrophes or single quotes may render incorrectly due to PowerShell string escaping. *(Untested.)*
+
 ## Usage
 
 ### Interactive inspector (primary demo)
 
-Opens a window with the page image, draws boxes around text-bearing regions, and reads a region aloud when clicked. Press `Escape` to stop speech mid-sentence. Closing the window stops any in-progress audio. macOS only — uses the built-in `say` command for TTS.
+Opens a window with the page image, draws boxes around text-bearing regions, and reads a region aloud when clicked. Press `Escape` to stop speech mid-sentence. Closing the window stops any in-progress audio.
 
 ```bash
 python display_func.py data/samples/academic.jpg
