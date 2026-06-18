@@ -8,7 +8,7 @@ Reference: https://github.com/JaidedAI/EasyOCR
 """
 
 # The basic imports
-from PIL import Image
+from PIL import Image, ImageOps
 import easyocr
 import numpy as np
 
@@ -31,9 +31,11 @@ class RegionOCR:
         return
 
     def add_text(self, detection_result: dict, image_path: str, padding: int = 5) -> None:
-        image = Image.open(image_path)
+        image = ImageOps.exif_transpose(Image.open(image_path))
         image_width = detection_result["image_width"]
         image_height = detection_result["image_height"]
+        print(f"OCR opened image dimensions: {image.size}")
+        print(f"Detection says: {image_width} x {image_height}")
 
         for region in detection_result["regions"]:
             if region["label"] in self.text_labels:

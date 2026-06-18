@@ -102,6 +102,6 @@ class LayoutDetector:
             device=self.device,
         )[0]
 
-        annotated = result.plot(pil=True, line_width=3, font_size=24)
-        Image.fromarray(annotated).save(output_path)
+        annotated = result.plot(pil=False, line_width=3, font_size=24)
+        Image.fromarray(annotated[..., ::-1]).save(output_path)
         return

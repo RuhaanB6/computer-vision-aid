@@ -5,7 +5,7 @@ import sys
 import tkinter as tk
 import platform
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageOps, ImageTk
 
 from pagereader.detect import LayoutDetector
 from pagereader.ocr import RegionOCR
@@ -16,8 +16,8 @@ class PageInspector:
         self.detection = detection
         self.current_speech = None
 
-        # Load and scale image
-        image = Image.open(image_path)
+        # Load and scale image — exif_transpose corrects EXIF rotation before any size math
+        image = ImageOps.exif_transpose(Image.open(image_path))
         w, h = image.size
         self.scale = min(1200 / w, 900 / h, 1.0)
         new_w, new_h = int(w * self.scale), int(h * self.scale)
