@@ -12,7 +12,6 @@ from PIL import Image, ImageOps
 import easyocr
 import numpy as np
 
-
 class RegionOCR:
     def __init__(
         self, 
@@ -34,8 +33,6 @@ class RegionOCR:
         image = ImageOps.exif_transpose(Image.open(image_path))
         image_width = detection_result["image_width"]
         image_height = detection_result["image_height"]
-        print(f"OCR opened image dimensions: {image.size}")
-        print(f"Detection says: {image_width} x {image_height}")
 
         for region in detection_result["regions"]:
             if region["label"] in self.text_labels:
